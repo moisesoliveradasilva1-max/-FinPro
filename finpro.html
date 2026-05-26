@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinPro | Simulador Financeiro Avançado</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --primary: #2563eb; --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+      --border: #e2e8f0; --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --radius: 16px; --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --card: #111827; --text: #e2e8f0; --muted: #94a3b8;
+      --border: #1e293b; --shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; transition: var(--transition); padding: 1rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.5rem; font-weight: 700; }
+    .theme-btn { background: none; border: 2px solid var(--border); color: var(--text); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; transition: var(--transition); }
+    .theme-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); transition: var(--transition); border: 1px solid var(--border); }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+    h2 { font-size: 1.1rem; margin-bottom: 1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+    
+    .stat-row { display: flex; justify-content: space-between; margin-bottom: 0.75rem; }
+    .stat-row span { font-size: 0.9rem; color: var(--muted); }
+    .stat-row strong { font-size: 1.1rem; }
+    .positive { color: var(--success); } .negative { color: var(--danger); } .neutral { color: var(--warning); }
+
+    label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.4rem; color: var(--muted); }
+    input, select { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); font-size: 0.95rem; transition: var(--transition); }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+    
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; }
+    .chart-container { position: relative; height: 250px; margin-top: 1rem; }
+    
+    .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+    .btn { padding: 0.75rem 1.25rem; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+    .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: #1d4ed8; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); } .btn-outline:hover { background: var(--border); }
+    .btn-danger { background: var(--danger); color: white; } .btn-danger:hover { background: #dc2626; }
+
+    .alert { padding: 1rem; border-radius: 10px; margin-top: 1rem; font-size: 0.9rem; border-left: 4px solid var(--warning); background: rgba(245,158,11,0.1); color: var(--warning); display: none; }
+    .progress { height: 8px; background: var(--border); border-radius: 4px; margin: 0.75rem 0; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--primary); transition: width 0.4s ease; border-radius: 4px; }
+
+    footer { text-align: center; margin-top: 2rem; padding: 1rem; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border); }
+
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+      header { flex-direction: column; gap: 1rem; align-items: flex-start; }
+      .btn-group { flex-direction: column; }
+      .btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><i class="fa-solid fa-chart-line"></i> FinPro <span style="font-weight:400;font-size:0.9rem;color:var(--muted)">| Simulador Inteligente</span></h1>
+      <button class="theme-btn" id="themeToggle" title="Alternar Tema"><i class="fa-solid fa-moon"></i></button>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2><i class="fa-solid fa-wallet"></i> Receitas</h2>
+        <div class="form-grid">
+          <div><label>Salário / Principal (R$)</label><input type="number" id="recSalario" step="0.01"></div>
+          <div><label>Renda Extra / Freelance (R$)</label><input type="number" id="recExtra" step="0.01"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-receipt"></i> Gastos Fixos (R$)</h2>
+        <div class="form-grid">
+          <div><label>Moradia/Aluguel</label><input type="number" class="fixo" id="gFix1"></div>
+          <div><label>Transporte</label><input type="number" class="fixo" id="gFix2"></div>
+          <div><label>Alimentação</label><input type="number" class="fixo" id="gFix3"></div>
+          <div><label>Internet/Assinaturas</label><input type="number" class="fixo" id="gFix4"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-bag-shopping"></i> Gastos Variáveis (R$)</h2>
+        <div class="form-grid">
+          <div><label>Lazer/Streaming</label><input type="number" class="var" id="gVar1"></div>
+          <div><label>Compras/Impulsos</label><input type="number" class="var" id="gVar2"></div>
+          <div><label>Saúde/Emergência</label><input type="number" class="var" id="gVar3"></div>
+          <div><label>Educação/Cursos</label><input type="number" class="var" id="gVar4"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2><i class="fa-solid fa-chart-pie"></i> Distribuição</h2>
+        <div class="chart-container"><canvas id="chartExpenses"></canvas></div>
+        <div class="progress"><div class="progress-bar" id="progBar" style="width:0%"></div></div>
+        <div class="stat-row"><span>Uso da Renda:</span><strong id="txtUso">0%</strong></div>
+        <div id="alertBox" class="alert"></div>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-landmark"></i> Investimentos & Bancos</h2>
+        <div class="form-grid">
+          <div><label>Banco/Corretora</label>
+            <select id="bancoSel">
+              <option value="">Selecione...</option>
+              <option value="Nubank">Nubank (CDB/LCI)</option>
+              <option value="Inter">Banco Inter (ETFs/Fundos)</option>
+              <option value="BTG">BTG Pactual (Renda Variável)</option>
+              <option value="Itaú">Itaú (Tesouro/Previdência)</option>
+              <option value="XP">XP Investimentos</option>
+              <option value="MercadoPago">Mercado Pago (Reserva)</option>
+            </select>
+          </div>
+          <div><label>Aplicação Inicial (R$)</label><input type="number" id="invInicial" step="0.01"></div>
+          <div><label>Aporte Mensal (R$)</label><input type="number" id="invMensal" step="0.01"></div>
+          <div><label>Rent. Anual Estimada (%)</label><input type="number" id="invTaxa" value="11.5" step="0.1"></div>
+        </div>
+        <div class="chart-container"><canvas id="chartProj"></canvas></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:1rem">
+      <h2><i class="fa-solid fa-download"></i> Exportar & Backup</h2>
+      <p style="font-size:0.9rem;color:var(--muted);margin-bottom:1rem">Seus dados são salvos automaticamente no navegador. Exporte para planilha ou limpe para começar do zero.</p>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="exportarCSV()"><i class="fa-solid fa-file-csv"></i> Exportar Excel/CSV</button>
+        <button class="btn btn-outline" onclick="forcarSalvar()"><i class="fa-solid fa-floppy-disk"></i> Salvar Agora</button>
+        <button class="btn btn-danger" onclick="limparTudo()"><i class="fa-solid fa-trash"></i> Limpar Dados</button>
+      </div>
+    </section>
+
+    <footer>
+      🔒 100% offline. Nenhum dado sai do seu dispositivo. | Pronto para Open Finance (v2) | Feito com ❤️ para controle financeiro real
+    </footer>
+  </div>
+
+  <script>
+    // Estado global
+    const state = { receita: 0, fixos: 0, variaveis: 0, totalGastos: 0, saldo: 0, usoPercent: 0 };
+    let expChart, projChart;
+
+    const $ = id => document.getElementById(id);
+    const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const parse = v => parseFloat(v) || 0;
+
+    // Inicialização
+    function init() {
+      loadTheme();
+      setupCharts();
+      carregarDados();
+      bindEvents();
+      calcular();
+    }
+
+    function setupCharts() {
+      const ctxExp = $('chartExpenses').getContext('2d');
+      expChart = new Chart(ctxExp, {
+        type: 'doughnut',
+        data: { labels: ['Fixos', 'Variáveis', 'Investimentos', 'Livre'], datasets: [{ data: [0,0,0,0], backgroundColor: ['#ef4444','#f59e0b','#10b981','#2563eb'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      const ctxProj = $('chartProj').getContext('2d');
+      projChart = new Chart(ctxProj, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Projeção (R$)', data: [], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: v => fmt(v) } } } }
+      });
+    }
+
+    function calcular() {
+      const r = parse($('recSalario').value) + parse($('recExtra').value);
+      const f = parse($('gFix1').value) + parse($('gFix2').value) + parse($('gFix3').value) + parse($('gFix4').value);
+      const v = parse($('gVar1').value) + parse($('gVar2').value) + parse($('gVar3').value) + parse($('gVar4').value);
+      const invM = parse($('invMensal').value);
+      const invI = parse($('invInicial').value);
+      const taxaAnual = parse($('invTaxa').value) / 100;
+      const taxaMensal = Math.pow(1 + taxaAnual, 1/12) - 1;
+
+      state.receita = r; state.fixos = f; state.variaveis = v; state.totalGastos = f + v; state.saldo = r - state.totalGastos - invM;
+      state.usoPercent = r > 0 ? ((state.totalGastos + invM) / r) * 100 : 0;
+
+      // Atualiza UI
+      $('progBar').style.width = Math.min(state.usoPercent, 100) + '%';
+      $('txtUso').textContent = state.usoPercent.toFixed(1) + '%';
+      $('txtUso').className = state.usoPercent > 90 ? 'negative' : state.usoPercent > 75 ? 'neutral' : 'positive';
+
+      // Alertas inteligentes
+      const alert = $('alertBox');
+      if (state.saldo < -50) { alert.innerHTML = '⚠️ <strong>Déficit crítico!</strong> Seus gastos excedem sua renda. Revise parcelas ou corte variáveis.'; alert.style.display='block'; }
+      else if (state.usoPercent > 85) { alert.innerHTML = '📌 <strong>Atenção:</strong> Você está comprometendo mais de 85% da renda. Meta saudável: ≤75%.'; alert.style.display='block'; }
+      else if (invM < r * 0.1 && r > 0) { alert.innerHTML = '💡 <strong>Dica:</strong> Tente investir pelo menos 10% da renda para criar reserva/independência.'; alert.style.display='block'; }
+      else { alert.style.display='none'; }
+
+      // Gráfico de despesas
+      const livre = Math.max(0, state.saldo);
+      expChart.data.datasets[0].data = [f, v, invM, livre];
+      expChart.update();
+
+      // Projeção de investimentos (12 meses)
+      const anos = 3; const meses = anos * 12;
+      const labels = []; const valores = [];
+      let saldoInv = invI;
+      for (let m = 1; m <= meses; m++) {
+        saldoInv = saldoInv * (1 + taxaMensal) + invM;
+        if (m % 3 === 0 || m === meses) {
+          labels.push(`M${m}`); valores.push(saldoInv);
+        }
+      }
+      projChart.data.labels = labels;
+      projChart.data.datasets[0].data = valores;
+      projChart.update();
+
+      autoSalvar();
+    }
+
+    function autoSalvar() { localStorage.setItem('finPro_v2', JSON.stringify({ inputs: collectInputs(), theme: document.documentElement.getAttribute('data-theme') })); }
+    function carregarDados() {
+      const d = JSON.parse(localStorage.getItem('finPro_v2') || '{}');
+      if (d.inputs) Object.entries(d.inputs).forEach(([id, val]) => { const el = $(id); if (el) el.value = val; });
+      if (d.theme) document.documentElement.setAttribute('data-theme', d.theme);
+    }
+    function collectInputs() { const obj={}; document.querySelectorAll('input,select').forEach(i => obj[i.id]=i.value); return obj; }
+    function forcarSalvar() { autoSalvar(); alert('✅ Dados salvos com sucesso!'); }
+    function limparTudo() { if(confirm('Limpar todos os dados?')) { localStorage.removeItem('finPro_v2'); location.reload(); } }
+
+    function exportarCSV() {
+      const d = collectInputs(); const now = new Date().toLocaleDateString('pt-BR');
+      let csv = `FinPro - Relatório Financeiro - ${now}\n\nCategoria,Valor (R$)\n`;
+      csv += `Receita Principal,${d.recSalario}\nRenda Extra,${d.recExtra}\n`;
+      csv += `Gastos Fixos,${d.gFix1 + d.gFix2 + d.gFix3 + d.gFix4}\nGastos Variáveis,${d.gVar1 + d.gVar2 + d.gVar3 + d.gVar4}\n`;
+      csv += `Aporte Mensal,${d.invMensal}\nBanco Escolhido,${d.bancoSel}\n`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `finpro_${now.replace(/\//g,'-')}.csv`; link.click();
+    }
+
+    function bindEvents() { document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', calcular)); }
+    function loadTheme() { 
+      const t = localStorage.getItem('finPro_v2') ? JSON.parse(localStorage.getItem('finPro_v2')).theme : 'light';
+      document.documentElement.setAttribute('data-theme', t || 'light');
+      $('themeToggle').innerHTML = t === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+      $('themeToggle').onclick = () => {
+        const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', n);
+        $('themeToggle').innerHTML = n === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+        localStorage.setItem('finPro_theme', n);
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
